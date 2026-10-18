@@ -1,5 +1,7 @@
 # Revised Results
 
+> **Legacy protocol - read before quoting any number.** The figures below were produced with block-shuffled or demand-stratified splits, whose target windows overlap across train, validation and test (and the stratified one uses the target). They are optimistic and exploratory. The leak-free results are in the main `README.md` (section "Final results") and in `results/purged_chronological_54_models.csv`.
+
 Replaces the "Final Results" section of `project_context.md`.
 
 Every figure below is the mean over **30 stratified block-shuffled splits**,

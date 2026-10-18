@@ -22,6 +22,9 @@ RAW_EXCEL = DATA_RAW / "Online Retail.xlsx"
 CATEGORY_MAP = DATA_RAW / "products_to_categories.json"
 DAILY_CLEAN = DATA_PROCESSED / "daily_category_sales_clean.csv"
 
+RAW_CSV_II = DATA_RAW / "online_retail_II.csv" # for the 2nd dataset
+DAILY_CLEAN_II = DATA_PROCESSED / "daily_category_sales_clean_II.csv"
+
 for _d in (DATA_RAW, DATA_PROCESSED, RESULTS):
     _d.mkdir(parents=True, exist_ok=True)
 
@@ -138,6 +141,16 @@ CATEGORICAL_FEATURES = ["day_of_week", "month"]
 # ---------------------------------------------------------------------------
 
 BLOCK_SIZE = 14
+
+# Split used by run_pipeline when none is requested.
+#   "random_standard"      - the standard random split requested by the
+#                            supervisor. Optimistic: its target windows
+#                            overlap (about 100% for X = 7).
+#   "purged_chronological" - no target-window overlap (the control).
+# Every result row is labelled with the split and its measured overlap,
+# so a standard-split score can never be read as a leak-free one.
+DEFAULT_SPLIT = "random_standard"
+
 TRAIN_SIZE = 0.70
 VAL_SIZE = 0.15
 RANDOM_STATE = 42

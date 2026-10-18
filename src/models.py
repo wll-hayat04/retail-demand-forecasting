@@ -29,43 +29,15 @@ def register(name: str):
 
 
 # ---------------------------------------------------------------------------
-# Baselines
+# Baseline
 # ---------------------------------------------------------------------------
-
-def horizon_scaled_baseline(df: pd.DataFrame, X: int, history_window: int = 7,) -> np.ndarray:
-    """Forecast cumulative demand over X days.
-    Extrapolates the average daily demand observed over the previous
-    `history_window` days to the future forecasting window X.
-
-    The rolling sum must contain only observations available at the
-    forecast reference date.
-    """
-    if X < 1:
-        raise ValueError("X must be a positive integer.")
-
-    if history_window < 1:
-        raise ValueError("history_window must be a positive integer.")
-
-    column = f"rolling_sum_{history_window}"
-
-    if column not in df.columns:
-        raise KeyError(
-            f"Required baseline feature '{column}' is missing."
-        )
-
-    return (
-        df[column].to_numpy(dtype=float)
-        * X
-        / history_window
-    )
-
 
 @register("7-Day Rolling Sum Baseline")
 def _baseline(train, val, test, features, target):
-    """Historical baseline for the reference configuration X=7.
+    """Predict the next X days as the sum of the previous 7.
 
-    Preserved for compatibility with the original experiments.
-    This baseline must not be used to compare different X values.
+    Uses no features and requires no fitting — the reference every model
+    has to beat to justify its complexity.
     """
     return (
         train["rolling_sum_7"].to_numpy(),
@@ -73,34 +45,6 @@ def _baseline(train, val, test, features, target):
         test["rolling_sum_7"].to_numpy(),
     )
 
-
-@register("Horizon-Scaled 7-Day Baseline")
-def _horizon_scaled_baseline(
-    train, val, test, features, target
-):
-    """Baseline adjusted to the forecasting window X.
-
-    The target name must follow the convention target_X{X}_Y{Y}.
-    """
-    import re
-
-    match = re.fullmatch(
-        r"target_X(\d+)_Y(\d+)",
-        target,
-    )
-
-    if match is None:
-        raise ValueError(
-            f"Cannot extract X and Y from target name: {target}"
-        )
-
-    X = int(match.group(1))
-
-    return (
-        horizon_scaled_baseline(train, X),
-        horizon_scaled_baseline(val, X),
-        horizon_scaled_baseline(test, X),
-    )
 
 # ---------------------------------------------------------------------------
 # Classical models
@@ -147,6 +91,99 @@ def _xgb(train, val, test, features, target):
 
 
 # ---------------------------------------------------------------------------
+# LightGBM — gradient boosting, same feature interface as RF/XGBoost
+# ---------------------------------------------------------------------------
+
+@register("LightGBM")
+def _lgbm(train, val, test, features, target):
+    """LightGBM regressor with the same hyperparameter profile as XGBoost.
+
+    Often faster and sometimes more accurate on tabular data with many
+    correlated features. Registered by default — requires lightgbm.
+    """
+    try:
+        from lightgbm import LGBMRegressor
+    except ImportError:
+        raise ImportError("LightGBM not installed. Run: pip install lightgbm")
+    return _sklearn_fit_predict(
+        LGBMRegressor(
+            n_estimators=200,
+            learning_rate=0.05,
+            max_depth=6,
+            num_leaves=31,
+            random_state=config.RANDOM_STATE,
+            verbose=-1,
+        ),
+        train, val, test, features, target,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Croston — intermittent-demand time series model
+#
+# Designed for series with many zero observations (e.g. Jewellery - Earrings
+# with ~60 % zero-demand days). Fits on the sorted training target values
+# and predicts a constant out-of-sample demand rate.
+# ---------------------------------------------------------------------------
+
+@register("Croston")
+def _croston(train, val, test, features, target):
+    """Croston's optimised method for intermittent demand.
+
+    Decomposes the demand series into demand-occurrence frequency and
+    demand-size components, each smoothed with exponential smoothing.
+    Predictions are a single constant (the estimated demand rate) for all
+    future dates — Croston has no time-varying component beyond the fitted
+    mean.
+
+    Training rows are sorted chronologically before fitting.  In-sample
+    predictions use Croston's rolling one-step-ahead estimates.
+    """
+    try:
+        from statsforecast.models import CrostonOptimized
+    except ImportError:
+        raise ImportError(
+            "statsforecast not installed. Run: pip install statsforecast"
+        )
+    import warnings
+
+    # Sort by date: Croston requires a temporal sequence.
+    train_sorted = train.sort_values("Date").reset_index(drop=True)
+    y_train = train_sorted[target].to_numpy(dtype=float)
+
+    model = CrostonOptimized()
+    fitted = model.fit(y_train)
+
+    # In-sample rolling one-step-ahead estimates.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        in_sample = fitted.predict_in_sample()["fitted"]
+
+    # First observation has no prior — backfill with first valid value.
+    first_valid = in_sample[~np.isnan(in_sample)]
+    fallback = float(first_valid[0]) if len(first_valid) else 0.0
+    in_sample = np.where(np.isnan(in_sample), fallback, in_sample)
+
+    # Map sorted in-sample values back to the original (possibly shuffled)
+    # row order in train.
+    date_to_pred = dict(zip(train_sorted["Date"], in_sample))
+    train_pred = np.array([
+        date_to_pred.get(d, fallback) for d in train["Date"]
+    ])
+
+    # Out-of-sample: constant for all val and test rows.
+    constant = float(fitted.predict(h=1)["mean"][0])
+    val_pred  = np.full(len(val),  constant)
+    test_pred = np.full(len(test), constant)
+
+    return (
+        np.maximum(train_pred, 0.0),
+        np.maximum(val_pred,   0.0),
+        np.maximum(test_pred,  0.0),
+    )
+
+
+# ---------------------------------------------------------------------------
 # TabFM — zero-shot tabular foundation model (Google Research)
 #
 # Registered only if the library imports and the weights load, so the rest
@@ -157,8 +194,8 @@ TABFM_MODEL = None
 TABFM_AVAILABLE = False
 
 
-def enable_tabfm(backend: str = "pytorch", max_context_rows=None,
-                 n_estimators: int = 32) -> bool:
+def enable_tabfm(backend: str = "pytorch", max_context_rows: int = 2048,
+                 n_estimators: int = 4) -> bool:
     """Load TabFM weights once and register it as a model.
 
     Call this explicitly from a notebook — loading downloads weights and is
@@ -174,15 +211,7 @@ def enable_tabfm(backend: str = "pytorch", max_context_rows=None,
         else:
             from tabfm import tabfm_v1_0_0_jax as tabfm_v1
 
-        import os as _os, torch as _torch
-        _torch.set_num_threads(_os.cpu_count())
-        # float32: bfloat16 is designed for GPU and is emulated (slowly) on
-        # CPUs without native support. Measured ~2x faster here.
-        # bfloat16 is native on GPU; on CPU it is emulated and slow, but
-        # float32 doubles memory and can exhaust the Windows paging file.
-        _device = "cuda" if _torch.cuda.is_available() else None
-        print(f"TabFM device: {_device or 'cpu'}")
-        TABFM_MODEL = tabfm_v1.load(model_type="regression", device=_device)
+        TABFM_MODEL = tabfm_v1.load()
     except Exception as exc:
         print(f"TabFM unavailable ({type(exc).__name__}: {exc})")
         return False
@@ -200,25 +229,97 @@ def enable_tabfm(backend: str = "pytorch", max_context_rows=None,
         # context and .predict() runs one forward pass. The whole training
         # set must therefore fit inside the context window — the library
         # default of 100 rows would silently sample away most of it.
+        if len(train) > max_context_rows:
+            print(
+                f"    [TabFM] {len(train)} training rows exceed "
+                f"max_context_rows={max_context_rows}; context sampled."
+            )
         reg = TabFMRegressor(
             model=TABFM_MODEL,
             max_num_rows=max_context_rows,
             n_estimators=n_estimators,
-            random_state=config.RANDOM_STATE,
         )
         reg.fit(_prep(train, features), train[target])
-        # Train predictions skipped: TabFM predicts rows sitting inside its
-        # own context, so a train score measures recall, not fit. It was also
-        # ~70% of the inference cost.
-        import numpy as _np
         return (
-            _np.full(len(train), _np.nan),
+            reg.predict(_prep(train, features)),
             reg.predict(_prep(val, features)),
             reg.predict(_prep(test, features)),
         )
 
     TABFM_AVAILABLE = True
     print("TabFM registered.")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Prophet — additive time series model (trend + seasonality + holidays)
+#
+# Like TabFM, registration is opt-in: fitting Prophet is slow (~30 s per
+# category on CPU) and the library is optional.  Call enable_prophet() once
+# at the top of a notebook before running the pipeline.
+# ---------------------------------------------------------------------------
+
+PROPHET_AVAILABLE = False
+
+# Holidays DataFrame built once, reused by every Prophet fit.
+_PROPHET_HOLIDAYS = pd.DataFrame({
+    "ds":            pd.to_datetime(sorted(config.HOLIDAY_DATES)),
+    "holiday":       "uk_bank_holiday",
+    "lower_window":  0,
+    "upper_window":  1,
+})
+
+
+def enable_prophet() -> bool:
+    """Register Prophet as a model.
+
+    Prophet decomposes the target series into trend, weekly seasonality,
+    yearly seasonality, and holiday effects. It can predict at any date —
+    including dates interleaved with the training set — which makes it
+    compatible with the stratified block split.
+
+    Call once per session; repeated calls re-register (harmless).
+    """
+    global PROPHET_AVAILABLE
+
+    try:
+        from prophet import Prophet  # noqa: F401 — just verify availability
+    except ImportError:
+        print("Prophet unavailable (pip install prophet)")
+        return False
+
+    import logging
+    logging.getLogger("prophet").setLevel(logging.WARNING)
+    logging.getLogger("cmdstanpy").setLevel(logging.WARNING)
+
+    @register("Prophet")
+    def _prophet(train, val, test, features, target):
+        from prophet import Prophet
+
+        df_train = (
+            train[["Date", target]]
+            .rename(columns={"Date": "ds", target: "y"})
+            .copy()
+        )
+
+        model = Prophet(
+            yearly_seasonality=True,
+            weekly_seasonality=True,
+            daily_seasonality=False,
+            holidays=_PROPHET_HOLIDAYS,
+            interval_width=0.80,
+        )
+        model.fit(df_train)
+
+        def _predict(df):
+            future = pd.DataFrame({"ds": pd.to_datetime(df["Date"].values)})
+            yhat = model.predict(future)["yhat"].to_numpy()
+            return np.maximum(yhat, 0.0)
+
+        return _predict(train), _predict(val), _predict(test)
+
+    PROPHET_AVAILABLE = True
+    print("Prophet registered.")
     return True
 
 
@@ -230,5 +331,11 @@ def model_names() -> list[str]:
 
 # Models whose train-set metrics are not comparable to the others.
 # TabFM predicts training rows that are literally inside its context, so its
-# Train WAPE measures recall, not fit. Judge it on validation and test only.
-NO_MEANINGFUL_TRAIN_METRIC = {"7-Day Rolling Sum Baseline", "TabFM"}
+# Train WAPE measures recall, not fit.  Croston's in-sample values are
+# rolling estimates, not independent hold-out predictions, so training
+# metrics overstate its performance.  Judge both on validation and test only.
+NO_MEANINGFUL_TRAIN_METRIC = {
+    "7-Day Rolling Sum Baseline",
+    "TabFM",
+    "Croston",
+}

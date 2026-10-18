@@ -1,55 +1,55 @@
 Category,selected_model,val_WAPE,test_WAPE,test_R2,best_on_test,best_test_WAPE,selection_loss,selection_correct
 "Bag Charms, Key Rings & Phone Charms",7-Day Rolling Sum Baseline,49.754,49.639,-0.27,Random Forest,37.289,12.35,False
-"Bags, Purses & Backpacks",7-Day Rolling Sum Baseline,23.424,22.072,-0.857,Linear Regression,16.679,5.39,False
+"Bags, Purses & Backpacks",7-Day Rolling Sum Baseline,23.424,22.072,-0.857,LightGBM,11.369,10.7,False
 "Baskets, Hampers & Wicker",7-Day Rolling Sum Baseline,33.535,27.855,0.523,7-Day Rolling Sum Baseline,27.855,0.0,True
 Cake Cases & Baking Accessories,Random Forest,29.706,20.725,-0.281,Random Forest,20.725,0.0,True
-Cake Stands,XGBoost,31.847,23.533,-0.003,Random Forest,20.62,2.91,False
+Cake Stands,XGBoost,31.746,25.116,-0.144,Random Forest,21.515,3.6,False
 "Candles, Incense & Matches",Random Forest,19.997,43.342,-1.674,Linear Regression,36.327,7.02,False
 Children's Toys & Playsets,XGBoost,26.278,15.645,0.637,XGBoost,15.645,0.0,True
-Christmas Decorations,Random Forest,18.296,21.562,0.905,Random Forest,21.562,0.0,True
-Clocks & Timepieces,XGBoost,31.109,36.056,-0.152,Linear Regression,21.614,14.44,False
-"Clothing, Accessories & Beauty",XGBoost,55.594,36.841,0.28,XGBoost,36.841,0.0,True
-"Coat Racks, Hooks & Hangers",Random Forest,30.424,24.189,0.03,Random Forest,24.189,0.0,True
+Christmas Decorations,LightGBM,16.996,26.141,0.86,Random Forest,21.562,4.58,False
+Clocks & Timepieces,XGBoost,31.109,36.056,-0.152,LightGBM,20.889,15.17,False
+"Clothing, Accessories & Beauty",Croston,54.468,44.484,-0.036,XGBoost,36.841,7.64,False
+"Coat Racks, Hooks & Hangers",Croston,29.801,25.579,-0.13,Random Forest,24.189,1.39,False
 Colouring & Art Supplies,Random Forest,28.067,27.844,-0.066,Linear Regression,27.268,0.58,False
-"Cushions, Quilts & Home Textiles",Random Forest,33.561,33.531,0.195,Random Forest,33.531,0.0,True
+"Cushions, Quilts & Home Textiles",LightGBM,26.231,35.101,0.215,Random Forest,33.531,1.57,False
 Cutlery & Chopping Boards,Random Forest,35.237,22.088,-0.163,XGBoost,17.898,4.19,False
 Decorative Hanging Ornaments & Figurines,Linear Regression,23.303,26.276,0.514,Random Forest,15.462,10.81,False
 Doormats & Doorstops,Random Forest,75.648,59.817,0.168,Random Forest,59.817,0.0,True
-Easter Decorations,Linear Regression,25.258,73.627,0.231,7-Day Rolling Sum Baseline,23.631,50.0,False
-Egg Cups & Holders,7-Day Rolling Sum Baseline,34.464,84.842,-3.603,XGBoost,45.069,39.77,False
+Easter Decorations,Linear Regression,25.258,73.627,0.231,LightGBM,20.925,52.7,False
+Egg Cups & Holders,7-Day Rolling Sum Baseline,34.464,84.842,-3.603,Croston,40.055,44.79,False
 Fairy Lights & Decorative Garlands,Linear Regression,33.313,23.43,0.594,XGBoost,15.175,8.25,False
 "Furniture, Cabinets & Storage Furniture",Random Forest,13.814,15.463,-0.025,XGBoost,13.86,1.6,False
-"Garden, Bird Feeding & Outdoor Décor",Linear Regression,50.892,53.302,-0.396,XGBoost,42.818,10.48,False
+"Garden, Bird Feeding & Outdoor Décor",LightGBM,50.631,53.316,-0.393,XGBoost,42.818,10.5,False
 "Gift Wrap, Tape & Ribbons",Random Forest,28.279,22.618,0.509,XGBoost,15.232,7.39,False
-"Glass Jars, Bottles & Vases",Random Forest,30.778,19.084,0.707,Random Forest,19.084,0.0,True
+"Glass Jars, Bottles & Vases",LightGBM,28.632,19.679,0.683,Random Forest,19.084,0.59,False
 Hair Accessories,7-Day Rolling Sum Baseline,57.357,87.998,-1.518,Random Forest,51.256,36.74,False
 Hand Warmers & Umbrellas,XGBoost,29.702,39.763,0.314,Linear Regression,28.853,10.91,False
 Hot Water Bottles,XGBoost,29.149,56.223,0.265,7-Day Rolling Sum Baseline,23.629,32.59,False
-"Jewellery - Bracelets, Rings & Brooches",Random Forest,30.923,48.207,0.005,Linear Regression,36.66,11.55,False
-Jewellery - Earrings,XGBoost,62.002,111.763,-0.686,Linear Regression,91.006,20.76,False
+"Jewellery - Bracelets, Rings & Brooches",LightGBM,23.764,42.558,0.241,Linear Regression,36.66,5.9,False
+Jewellery - Earrings,XGBoost,65.801,110.449,-0.578,Linear Regression,91.904,18.55,False
 Jewellery - Necklaces,Random Forest,68.386,35.436,0.509,Random Forest,35.436,0.0,True
 "Jigsaw Puzzles, Card Games & Board Games",Linear Regression,26.135,68.976,-1.833,XGBoost,28.984,39.99,False
-Jumbo Bags & Shoppers,7-Day Rolling Sum Baseline,33.961,68.139,-1.361,Random Forest,36.373,31.77,False
-Kitchen Storage & Containers,Linear Regression,38.653,25.133,-0.126,Random Forest,22.451,2.68,False
+Jumbo Bags & Shoppers,7-Day Rolling Sum Baseline,33.961,68.139,-1.361,LightGBM,30.868,37.27,False
+Kitchen Storage & Containers,Linear Regression,38.653,25.133,-0.126,Croston,22.427,2.71,False
 Kitchen Utensils & Tools,XGBoost,28.741,26.424,0.13,Linear Regression,17.729,8.7,False
 Lamps & Lampshades,Random Forest,44.017,40.891,0.112,Random Forest,40.891,0.0,True
-Lanterns,Random Forest,45.72,47.576,-0.369,XGBoost,44.514,3.06,False
+Lanterns,LightGBM,39.639,42.255,-0.02,LightGBM,42.255,0.0,True
 Lunch Boxes & Snack Bags,Linear Regression,31.573,23.542,0.228,Random Forest,14.915,8.63,False
 Memo Boards & Blackboards,Random Forest,43.013,46.092,-0.055,7-Day Rolling Sum Baseline,45.198,0.89,False
 Metal Signs & Plaques,7-Day Rolling Sum Baseline,27.443,50.721,-0.409,Linear Regression,37.172,13.55,False
-Mirrors,XGBoost,41.857,70.899,-1.303,Linear Regression,37.004,33.9,False
-"Mugs, Cups & Glasses",XGBoost,23.624,22.719,-0.299,Random Forest,21.621,1.1,False
-"Paper Napkins, Doilies & Bunting",Linear Regression,22.914,32.637,-1.636,Random Forest,26.12,6.52,False
-Party & Event Accessories,XGBoost,57.671,52.401,-1.832,7-Day Rolling Sum Baseline,43.681,8.72,False
-Picture Frames & Photo Accessories,XGBoost,39.396,45.352,-0.619,7-Day Rolling Sum Baseline,43.869,1.48,False
-"Plates, Bowls, Trays & Serveware",7-Day Rolling Sum Baseline,27.272,88.274,-11.002,Random Forest,54.421,33.85,False
-Sewing & Craft Kits,XGBoost,56.812,30.423,-0.189,7-Day Rolling Sum Baseline,24.685,5.74,False
+Mirrors,LightGBM,40.922,40.667,0.187,Linear Regression,37.004,3.66,False
+"Mugs, Cups & Glasses",XGBoost,23.624,22.719,-0.299,Croston,20.802,1.92,False
+"Paper Napkins, Doilies & Bunting",Linear Regression,22.914,32.637,-1.636,Croston,20.808,11.83,False
+Party & Event Accessories,Croston,41.01,37.86,-0.258,LightGBM,32.574,5.29,False
+Picture Frames & Photo Accessories,XGBoost,39.396,45.352,-0.619,LightGBM,40.36,4.99,False
+"Plates, Bowls, Trays & Serveware",7-Day Rolling Sum Baseline,27.272,88.274,-11.002,LightGBM,42.118,46.16,False
+Sewing & Craft Kits,LightGBM,49.986,28.86,-0.149,7-Day Rolling Sum Baseline,24.685,4.18,False
 "Stationery, Notebooks & Greeting Cards",XGBoost,24.108,25.729,0.041,Random Forest,23.648,2.08,False
-"Stickers, Patches & Badges",Random Forest,67.037,46.376,-1.369,7-Day Rolling Sum Baseline,41.466,4.91,False
-Tea & Coffee Sets,XGBoost,41.548,42.334,-1.719,Linear Regression,35.239,7.1,False
-Tealight Holders & Sets,Linear Regression,15.389,31.024,-0.178,Random Forest,22.657,8.37,False
+"Stickers, Patches & Badges",LightGBM,66.677,42.009,-0.91,7-Day Rolling Sum Baseline,41.466,0.54,False
+Tea & Coffee Sets,XGBoost,41.548,42.334,-1.719,Croston,33.672,8.66,False
+Tealight Holders & Sets,LightGBM,14.414,23.904,0.218,Random Forest,22.657,1.25,False
 Travel & Office Accessories,XGBoost,21.758,33.414,-0.151,XGBoost,33.414,0.0,True
 Trinket Boxes & Keepsakes,Linear Regression,39.392,36.173,-2.106,7-Day Rolling Sum Baseline,31.126,5.05,False
-Unclassified,Random Forest,47.048,53.707,-0.489,7-Day Rolling Sum Baseline,36.39,17.32,False
+Unclassified,LightGBM,41.814,36.226,0.402,LightGBM,36.226,0.0,True
 Wall Art & Prints,7-Day Rolling Sum Baseline,35.832,80.976,-1.067,7-Day Rolling Sum Baseline,80.976,0.0,True
 Wooden Letters & Number Tiles,7-Day Rolling Sum Baseline,31.832,58.129,-7.219,Random Forest,34.088,24.04,False

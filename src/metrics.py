@@ -21,6 +21,14 @@ def evaluate_forecast(y_true, y_pred) -> dict:
     y_true = np.asarray(y_true, dtype=float)
     y_pred = np.maximum(np.asarray(y_pred, dtype=float), 0.0)
 
+    # A model may legitimately return no predictions for a split (TabFM
+    # skips the train set, see models.enable_tabfm). Report NaN metrics
+    # instead of letting scikit-learn raise on NaN input, which used to
+    # abort the whole pipeline for that category.
+    if np.isnan(y_pred).any():
+        return {"mae": np.nan, "rmse": np.nan, "wape": np.nan,
+                "r2": np.nan, "bias": np.nan}
+
     denominator = np.sum(np.abs(y_true))
 
     return {

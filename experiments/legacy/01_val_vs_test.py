@@ -6,7 +6,7 @@ daily = daily[~daily["Category"].isin(config.EXCLUDED_CATEGORIES)]
 
 rows = []
 for cat in config.SELECTED_CATEGORIES:
-    res = pipe.run_pipeline(daily, cat, X=7, Y=7, verbose=False)
+    res = pipe.run_pipeline(daily, cat, X=7, Y=7, verbose=False, split_strategy="stratified_block")
     r = res["results"]
     r["Gap (test-val)"] = r["Test WAPE (%)"] - r["Validation WAPE (%)"]
     rows.append(r)

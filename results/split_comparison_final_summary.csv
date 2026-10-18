@@ -1,0 +1,3 @@
+split,split_strategy,categories,test_rows_overlapping_train_pct,selected_median_wape,selected_mean_wape,baseline_median_wape,baseline_mean_wape,selected_positive_r2,selected_better_than_baseline,equal,selected_worse_than_baseline,median_wape_7-Day Rolling Sum Baseline,median_wape_Linear Regression,median_wape_Random Forest,median_wape_XGBoost
+Standard random split (optimistic),random_standard,54,100.0,20.34,22.06,49.67,52.85,53,54,0,0,49.67,34.39,21.29,20.01
+Purged chronological split (no leakage),purged_chronological,54,0.0,35.37,46.24,35.79,40.42,2,17,15,22,35.79,40.83,46.88,50.67

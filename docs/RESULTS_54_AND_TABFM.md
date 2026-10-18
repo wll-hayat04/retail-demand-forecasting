@@ -1,5 +1,7 @@
 # Results — 54 categories and TabFM
 
+> **Legacy protocol - read before quoting any number.** The figures below were produced with block-shuffled or demand-stratified splits, whose target windows overlap across train, validation and test (and the stratified one uses the target). They are optimistic and exploratory. The leak-free results are in the main `README.md` (section "Final results") and in `results/purged_chronological_54_models.csv`.
+
 All figures use the corrected dataset described in section 1. No categories
 are excluded: an earlier draft applied an exclusion rule to four categories
 with implausible R², which turned out to be treating a symptom rather than

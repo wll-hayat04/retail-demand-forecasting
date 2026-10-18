@@ -238,6 +238,55 @@ def split_overlap_report(
 
     return pd.DataFrame(rows)
 
+def split_label(strategy: str, overlap_pct: float) -> str:
+    """Human-readable label for a split, including its measured overlap.
+
+    ``overlap_pct`` is the share of test rows whose target window overlaps a
+    training target window, so the label reports a measurement.
+    """
+    pct = f"{overlap_pct:.0f}% overlap"
+    if strategy == "random_standard":
+        return f"Standard random split (optimistic, {pct})"
+    if strategy == "purged_chronological":
+        return f"Purged chronological split (no leakage, {pct})"
+    return f"{strategy} (exploratory, {pct})"
+
+
+def random_split(
+    data: pd.DataFrame,
+    train_size: float = config.TRAIN_SIZE,
+    val_size: float = config.VAL_SIZE,
+    random_state: int = config.RANDOM_STATE,
+) -> dict[str, pd.DataFrame]:
+    """Standard random train/validation/test split (rows shuffled).
+
+    This is the "standard" split requested by the supervisor. It ignores
+    time order: with a forecast window of X days, rows less than X days apart
+    share target days, so almost every test row has a training neighbour
+    whose target overlaps its own (about 100% overlap for X = 7). Scores
+    obtained this way are optimistic. Keep it as the reference split and
+    report it next to ``purged_chronological_split``, never instead of it.
+    """
+    if not 0 < train_size < 1 or not 0 < val_size < 1:
+        raise ValueError("train_size and val_size must be between 0 and 1.")
+    if train_size + val_size >= 1:
+        raise ValueError("train_size + val_size must be strictly less than 1.")
+
+    data = data.sort_values("Date").reset_index(drop=True)
+    n = len(data)
+    order = np.random.default_rng(random_state).permutation(n)
+    n_train, n_val = int(n * train_size), int(n * val_size)
+
+    def part(idx):
+        return data.iloc[np.sort(idx)].reset_index(drop=True)
+
+    return {
+        "train": part(order[:n_train]),
+        "validation": part(order[n_train:n_train + n_val]),
+        "test": part(order[n_train + n_val:]),
+    }
+
+
 def purged_chronological_split(
     data: pd.DataFrame,
     X: int,

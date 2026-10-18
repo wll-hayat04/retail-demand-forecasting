@@ -235,3 +235,31 @@ def cancellation_matching_diagnostic(df: pd.DataFrame) -> pd.DataFrame:
             "matching_status",
         ],
     )
+
+
+def _normalise_columns(df):
+    rename_map = {
+        "Invoice": "InvoiceNo",
+        "Price": "UnitPrice",
+        "Customer ID": "CustomerID",
+    }
+    rename_map = {k: v for k, v in rename_map.items() if k in df.columns}
+    return df.rename(columns=rename_map)
+
+
+def build_daily_dataset_II(raw_path=None, out_path=None, verbose=True):
+    from . import config
+    import pandas as pd
+    raw_path = raw_path or config.RAW_CSV_II
+    out_path = out_path or config.DAILY_CLEAN_II
+    if verbose:
+        print(f"reading {raw_path}")
+    df = pd.read_csv(str(raw_path), encoding="utf-8", low_memory=False)
+    df = _normalise_columns(df)
+    df = clean_transactions(df, verbose=verbose)
+    df = map_categories(df, verbose=verbose)
+    daily = aggregate_daily(df, verbose=verbose)
+    daily.to_csv(out_path, index=False)
+    if verbose:
+        print(f"written to {out_path}")
+    return daily

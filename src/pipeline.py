@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from sklearn.feature_selection import mutual_info_regression
@@ -10,17 +12,26 @@ from . import config, features as feat, models as mdl, splits as spl
 from .metrics import metrics_row
 
 
-def select_features(train: pd.DataFrame, features: list[str], target: str,
-                    n_features: int = 10) -> list[str]:
-    """Rank features by mutual information with the target, keep the top n.
+def feature_scores(train: pd.DataFrame, features: list[str],
+                   target: str) -> pd.Series:
+    """Mutual information between each feature and the target.
 
+    Returns the scores themselves (sorted, highest first), not just the
+    ranking, so the relevance of each variable can be shown and compared.
     Computed on the training split only — ranking on the full dataset would
     leak validation and test information into the feature choice.
     """
     scores = mutual_info_regression(
         train[features], train[target], random_state=config.RANDOM_STATE
     )
-    return [features[i] for i in np.argsort(scores)[::-1][:n_features]]
+    return (pd.Series(scores, index=features, name="mutual_information")
+            .sort_values(ascending=False, kind="stable"))
+
+
+def select_features(train: pd.DataFrame, features: list[str], target: str,
+                    n_features: int = 10) -> list[str]:
+    """Keep the n features with the highest mutual information (train only)."""
+    return list(feature_scores(train, features, target).index[:n_features])
 
 
 def train_all_models(splits: dict, features: list[str], target: str,
@@ -54,43 +65,49 @@ def train_all_models(splits: dict, features: list[str], target: str,
     return pd.DataFrame(rows), predictions
 
 
-def optimize_horizons(daily, category, X_range=range(1, 29),
-                      Y_range=range(1, 15), Y_fixed=config.DEFAULT_Y):
-    """Greedy search: best X at fixed Y, then best Y at that X.
+def optimize_horizons(daily, category, X_range=None, Y_range=range(1, 15),
+                      X_fixed=config.DEFAULT_X):
+    """Pick the lead time Y (and optionally the window X) for one category.
 
-    IMPORTANT CAVEAT for interpretation. WAPE is
-    ``sum|error| / sum|actual|``. Widening X grows the denominator roughly
-    linearly in X while daily errors partly cancel, so WAPE falls with X
-    largely by construction. Comparing WAPE across different X is comparing
-    different prediction problems, not different model qualities.
+    Scored with the 7-day baseline on the validation part of the purged
+    chronological split, so the choice is made without target-window overlap.
 
-    In practice X should be set by the business replenishment cycle and this
-    search used only to report sensitivity. Y is the honest one to optimize:
-    it is a genuine difficulty axis at fixed X.
+    Y is the honest quantity to optimise: at fixed X it is a genuine
+    difficulty axis. X is NOT searched by default. WAPE is
+    ``sum|error| / sum|actual|``; widening X grows the denominator roughly
+    linearly while daily errors partly cancel, so WAPE falls with X largely
+    by construction. Comparing WAPE across different X compares different
+    prediction problems, and X should come from the business replenishment
+    cycle. Pass ``X_range`` only to report that sensitivity.
+
+    Returns ``(best_X, best_Y, x_table, y_table)``; ``x_table`` is empty
+    when X was not searched.
     """
+    from .metrics import evaluate_forecast
+
     def _val_wape(X, Y):
         data = feat.build_features(daily, category, X=X, Y=Y)
         if len(data) < 50:
             return np.nan
-        s = spl.block_shuffled_split(data)
+        s = spl.purged_chronological_split(data, X=X, Y=Y)
+        if s["validation"].empty:
+            return np.nan
         target = config.target_name(X, Y)
-        from .metrics import evaluate_forecast
-        val_pred = mdl.horizon_scaled_baseline(
-            s["validation"],
-            X=X,
-        )
+        val_pred = mdl.horizon_scaled_baseline(s["validation"], X=X)
+        return evaluate_forecast(s["validation"][target], val_pred)["wape"]
 
-        return evaluate_forecast(
-            s["validation"][target],
-            val_pred,
-        )["wape"]
-    x_scores = {X: _val_wape(X, Y_fixed) for X in X_range}
-    best_X = min((k for k, v in x_scores.items() if not np.isnan(v)),
-                 key=lambda k: x_scores[k], default=config.DEFAULT_X)
+    def _argmin(scores, default):
+        valid = {k: v for k, v in scores.items() if not np.isnan(v)}
+        return min(valid, key=valid.get) if valid else default
+
+    if X_range is None:
+        x_scores, best_X = {}, X_fixed
+    else:
+        x_scores = {X: _val_wape(X, config.DEFAULT_Y) for X in X_range}
+        best_X = _argmin(x_scores, X_fixed)
 
     y_scores = {Y: _val_wape(best_X, Y) for Y in Y_range}
-    best_Y = min((k for k, v in y_scores.items() if not np.isnan(v)),
-                 key=lambda k: y_scores[k], default=config.DEFAULT_Y)
+    best_Y = _argmin(y_scores, config.DEFAULT_Y)
 
     return best_X, best_Y, pd.DataFrame(
         {"X": list(x_scores), "val_wape": list(x_scores.values())}
@@ -98,8 +115,22 @@ def optimize_horizons(daily, category, X_range=range(1, 29),
         {"Y": list(y_scores), "val_wape": list(y_scores.values())}
     )
 
-def run_pipeline(daily, category, X=config.DEFAULT_X, Y=config.DEFAULT_Y, n_features=None, verbose=True, stratified=True, split_strategy=None, ) -> dict | None:
-    """Full run for one category at fixed X and Y."""
+
+def run_pipeline(daily, category, X=config.DEFAULT_X, Y=config.DEFAULT_Y,
+                 n_features=None, verbose=True, stratified=None,
+                 split_strategy=None) -> dict | None:
+    """Full run for one category at fixed X and Y.
+
+    The default split is ``config.DEFAULT_SPLIT`` (the supervisor's standard
+    random split). Consecutive targets share X-1 days, so that split leaks
+    information and its scores are optimistic: every result row therefore
+    carries ``split_label`` and the measured overlap. Always compare with
+    ``split_strategy="purged_chronological"``, which has no overlap.
+    ``stratified_block`` (uses the target) and ``block_shuffled`` are
+    exploratory and emit a warning.
+    ``stratified`` is kept for backward compatibility: ``True`` selects
+    ``stratified_block`` and ``False`` selects ``block_shuffled``.
+    """
     if verbose:
         print(f"\n{'=' * 60}\n{category}  (X={X}, Y={Y})")
 
@@ -111,20 +142,32 @@ def run_pipeline(daily, category, X=config.DEFAULT_X, Y=config.DEFAULT_Y, n_feat
 
     target = config.target_name(X, Y)
     features = feat.available_features(data)
-    # Preserve the historical behavior when split_strategy is omitted.
     if split_strategy is None:
-        split_strategy=("stratified_block" if stratified else "block_shuffled")
+        if stratified is None:
+            split_strategy = config.DEFAULT_SPLIT
+        else:
+            split_strategy = ("stratified_block" if stratified
+                              else "block_shuffled")
+    if split_strategy in ("stratified_block", "block_shuffled"):
+        warnings.warn(
+            f"split_strategy={split_strategy!r} is exploratory: its splits "
+            "overlap in target windows (and 'stratified_block' uses the "
+            "target). Report it only next to 'purged_chronological'.",
+            UserWarning, stacklevel=2,
+        )
     if split_strategy == "stratified_block":
         splits = spl.stratified_block_split(data, target)
     elif split_strategy == "block_shuffled":
         splits = spl.block_shuffled_split(data)
+    elif split_strategy == "random_standard":
+        splits = spl.random_split(data)
     elif split_strategy == "purged_chronological":
         splits = spl.purged_chronological_split(data, X=X, Y=Y,)
     else:
         raise ValueError(
             f"Unknown split_strategy: {split_strategy!r}. "
-            "Expected 'stratified_block', 'block_shuffled', "
-            "or 'purged_chronological'."
+            "Expected 'purged_chronological', 'random_standard', "
+            "'stratified_block' or 'block_shuffled'."
         )
 
     if n_features is not None:
@@ -161,6 +204,17 @@ def run_pipeline(daily, category, X=config.DEFAULT_X, Y=config.DEFAULT_Y, n_feat
     results.insert(0, "Category", category)
     results["X"] = X
     results["Y"] = Y
+
+    # Label every row with its split and the overlap measured on it, so a
+    # score from an optimistic split is never mistaken for a leak-free one.
+    overlap_report = spl.split_overlap_report(splits, X)
+    test_vs_train = overlap_report[
+        (overlap_report["Split"] == "test")
+        & (overlap_report["Compared with"] == "train")
+    ]["Overlapping rows (%)"].iloc[0]
+    results["split_strategy"] = split_strategy
+    results["test_overlap_with_train_pct"] = round(float(test_vs_train), 1)
+    results["split_label"] = spl.split_label(split_strategy, test_vs_train)
 
     # Selected on validation; test is reported but never selected on.
     best = results.loc[results["Validation WAPE (%)"].idxmin()]
