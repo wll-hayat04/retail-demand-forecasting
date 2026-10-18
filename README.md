@@ -24,11 +24,11 @@ same features, X = Y = 7:
 | Selected model better / equal / worse than baseline | 54 / 0 / 0 | 17 / 15 / 22 |
 
 The test rows differ between the two splits (spread over the year vs the last
-period, October-December), so this is not a perfectly isolated comparison.
+period, October–December), so this is not a perfectly isolated comparison.
 
 **Window X and lead time Y** (purged protocol, median test WAPE over 54
 categories, `results/xy_grid_summary.csv`): demand is predicted with a typical
-error of about 32-40% in every configuration; the selected model is worse than
+error of about 32–40% in every configuration; the selected model is worse than
 the naive baseline in 19 to 26 categories out of 54 and better in 13 to 19. WAPE
 must not be compared across different X (the denominator grows with X).
 
@@ -164,8 +164,12 @@ notebooks/                   the narrative notebooks
   01_data_preparation.ipynb  cleaning and aggregation
   02_modeling.ipynb          original exploratory study (steps 0-23)
   03_split_strategy.ipynb    comparison of four split strategies
-  04_tabfm.ipynb             TabFM evaluation
+  05_new_models.ipynb        LightGBM and extended model comparison
+  06_horizon_sensitivity.ipynb  X/Y grid analysis across five categories
+  07_dataset_II.ipynb        second dataset experiments
+  08_probabilistic_forecasting.ipynb  quantile forecasts and conformal calibration
   pipeline.ipynb             reusable pipeline demonstration
+  tabfm.ipynb                TabFM zero-shot evaluation
 
 results/                     CSV results; see results/README.md (final vs legacy)
 docs/                        written analyses of the legacy protocol
