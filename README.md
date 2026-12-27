@@ -1,124 +1,644 @@
 # Retail Demand Forecasting
 
-Forecasting units sold per product category over the next **X** days, computed **Y** days in advance. The project uses the UCI Online Retail dataset: 54 categories, 374 days (December 2010–December 2011), and approximately 230 usable training rows per category in the reference experiment.
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://retail-demand-forecasting-huqqkuhmunykt78wquzyrr.streamlit.app/)
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)
+![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Forecasting-009688)
+![Streamlit](https://img.shields.io/badge/Streamlit-Deployed-FF4B4B?logo=streamlit&logoColor=white)
+![Research](https://img.shields.io/badge/Research-Retail%20Analytics-6C63FF)
 
-The project began as a modelling exercise and evolved into an investigation of **evaluation reliability, horizon choice, forecast errors, feature selection, and predictive uncertainty**.
+A retail demand forecasting project combining machine learning, time-series analysis, probabilistic forecasting and rigorous experimental validation.
+
+Developed during a Data Mining internship at **Miningful Analytics**, the project investigates how reliably future retail demand can be predicted across different product categories, forecasting horizons and operational lead times.
 
 ---
 
-## Final results
+## 🚀 Interactive Web Application
 
-Leak-free protocol: **purged chronological split** (train on the past, test on
-the future, rows whose target window crosses a boundary are purged; measured
-target-window overlap 0%). 54 categories, models: 7-day baseline, Linear
-Regression, Random Forest, XGBoost. Model chosen per category on validation.
+The project includes an interactive Streamlit application called **Demand Intelligence**, designed to explore experimental results and generate demand forecasts.
 
-**Standard split (requested by the supervisor) vs purged split**, same models,
-same features, X = Y = 7:
+### [Launch the Live Application →](https://retail-demand-forecasting-huqqkuhmunykt78wquzyrr.streamlit.app/)
 
-| | Standard random split (optimistic, 100% overlap) | Purged chronological (no leakage, 0% overlap) |
-|---|---|---|
-| Median test WAPE, selected model | 20.3% | 35.4% |
-| Median test WAPE, 7-day baseline | 49.7% | 35.8% |
+The application provides the following functionalities:
+
+- **Overview** — Explore key performance indicators and research findings.
+- **Data Explorer** — Analyze historical sales patterns, seasonality and demand variability.
+- **Forecast Lab** — Experiment with different forecast windows and lead times.
+- **Model Benchmark** — Compare forecasting algorithms and their predictive performance.
+- **Validation** — Investigate data leakage and evaluation reliability.
+- **Uncertainty** — Explore probabilistic forecasts and prediction intervals.
+- **Live Forecasting** — Upload historical daily sales data, evaluate models and generate future demand forecasts.
+- **Export** — Download forecasting results for further analysis.
+
+### Custom dataset support
+
+Users can upload their own cleaned daily retail sales datasets in CSV format.
+
+The required structure is:
+
+| Date | Category | Quantity |
+|------|----------|----------|
+| 2025-01-01 | Electronics | 120 |
+| 2025-01-02 | Electronics | 135 |
+| 2025-01-03 | Electronics | 98 |
+| 2025-01-04 | Electronics | 142 |
+
+The uploaded dataset must contain:
+
+- A valid `Date` column.
+- A `Category` column identifying each demand series.
+- A non-negative numeric `Quantity` column.
+- One observation per category per day.
+- A complete daily calendar for each category.
+- Sufficient historical observations for training and validation.
+
+The example above illustrates the expected format. A longer history is required to generate forecasts.
+
+The live forecasting module trains models on the uploaded data, evaluates their performance using chronological validation and generates cumulative demand predictions.
+
+Archived experimental results remain available independently of uploaded datasets.
+
+---
+
+## 📌 Project Overview
+
+The main objective is to forecast the total number of units sold per product category over the next **X days**, computed **Y days in advance**.
+
+The project uses the UCI Online Retail dataset.
+
+| Characteristic | Description |
+|----------------|-------------|
+| Dataset | UCI Online Retail |
+| Product categories | 54 |
+| Historical period | December 2010 – December 2011 |
+| Historical observations | 374 days |
+| Temporal granularity | Daily |
+| Forecasting target | Cumulative future demand |
+| Reference forecast window | 7 days |
+| Reference lead time | 7 days |
+| Reference feature set | 30 features |
+| Primary evaluation metric | WAPE |
+
+The project began as a modelling exercise and evolved into an investigation of **evaluation reliability, horizon choice, forecast errors, feature selection and predictive uncertainty**.
+
+---
+
+## 🎯 Research Questions
+
+The project investigates the following questions:
+
+1. How accurately can retail demand be predicted using historical sales data?
+2. Can machine learning models consistently outperform simple forecasting baselines?
+3. How reliable is validation-based model selection?
+4. How does the splitting strategy influence estimated forecasting performance?
+5. How do forecast windows and operational lead times affect prediction accuracy?
+6. Can feature selection improve model stability?
+7. Can foundation models improve forecasting performance without task-specific tuning?
+8. How reliable are probabilistic demand forecasts?
+9. How can temporal data leakage be detected and prevented?
+
+---
+
+## 🧠 Forecasting Methodology
+
+### Forecasting target
+
+For a reference date $t$, the forecasting target is defined as:
+
+$$
+D_t^{(X,Y)} = \sum_{i=Y}^{Y+X-1} Q_{t+i}
+$$
+
+Where:
+
+- $Q_t$ represents the quantity sold on day $t$.
+- $X$ represents the forecasting window.
+- $Y$ represents the operational lead time.
+
+For example, with **X = 7** and **Y = 7**, the objective is to predict the total quantity sold from day $t+7$ through day $t+13$.
+
+This formulation supports operational decisions involving inventory management, replenishment planning and procurement.
+
+### Forecasting pipeline
+
+```mermaid
+flowchart TD
+    A[Raw Retail Transactions] --> B[Data Cleaning]
+    B --> C[Cancellation Matching]
+    C --> D[Daily Sales Aggregation]
+    D --> E[Feature Engineering]
+    E --> F[Temporal Data Splitting]
+    F --> G[Model Training]
+    G --> H[Validation and Model Selection]
+    H --> I[Out-of-Sample Evaluation]
+    I --> J[Error Analysis]
+    I --> K[Probabilistic Forecasting]
+    I --> L[Interactive Dashboard]
+```
+
+---
+
+## 📊 Models and Approaches
+
+The project investigates several forecasting approaches across the main and exploratory experiments.
+
+| Model | Family | Purpose |
+|-------|--------|---------|
+| 7-Day Rolling Sum | Baseline | Historical demand reference |
+| Linear Regression | Statistical learning | Linear relationships |
+| Random Forest | Ensemble learning | Nonlinear relationships |
+| XGBoost | Gradient boosting | Nonlinear feature interactions |
+| LightGBM | Gradient boosting | Extended model comparison |
+| TabFM | Tabular foundation model | Zero-shot prediction |
+| Quantile regression | Probabilistic forecasting | Conditional demand quantiles |
+| Conformal calibration | Uncertainty quantification | Prediction interval adjustment |
+
+The final 54-category benchmark focuses on the baseline, Linear Regression, Random Forest and XGBoost.
+
+Additional approaches are investigated through dedicated experiments.
+
+---
+
+## 🔧 Feature Engineering
+
+The forecasting pipeline constructs features using information available at prediction time.
+
+The reference configuration includes 30 features covering several dimensions of historical demand.
+
+- Lagged demand observations.
+- Rolling sums and averages.
+- Historical demand variability.
+- Short-term and long-term demand patterns.
+- Calendar information.
+- Day-of-week effects.
+- Holiday indicators.
+- Demand dynamics.
+
+Historical rolling statistics are shifted to prevent future information from entering the input features.
+
+Feature selection experiments additionally investigate mutual information-based ranking using training data only.
+
+---
+
+## 📈 Evaluation Metrics
+
+The project uses complementary evaluation metrics to assess forecasting accuracy and reliability.
+
+### Weighted Absolute Percentage Error — WAPE
+
+$$
+WAPE = \frac{\sum_{i=1}^{n}|y_i-\hat{y}_i|}{\sum_{i=1}^{n}|y_i|}\times 100
+$$
+
+WAPE measures total absolute forecasting error relative to total actual demand.
+
+### Mean Absolute Error — MAE
+
+$$
+MAE = \frac{1}{n}\sum_{i=1}^{n}|y_i-\hat{y}_i|
+$$
+
+### Root Mean Squared Error — RMSE
+
+$$
+RMSE = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}
+$$
+
+### Coefficient of Determination — R²
+
+$$
+R^2 = 1-\frac{\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}{\sum_{i=1}^{n}(y_i-\bar{y})^2}
+$$
+
+Additional evaluation criteria include:
+
+- Forecast bias.
+- Validation and test performance differences.
+- Model selection reliability.
+- Performance variability across repeated splits.
+- Prediction interval coverage.
+- Prediction interval width.
+- Computational cost.
+- Target-window overlap.
+
+---
+
+## 🏆 Final Results
+
+The final evaluation uses a **purged chronological split**.
+
+Models are trained on historical observations and evaluated on future observations. Boundary rows are removed to prevent overlapping target windows across data partitions.
+
+The measured target-window overlap is **0%**.
+
+The final experiment covers 54 categories and four forecasting approaches, with model selection performed using validation WAPE.
+
+### Standard vs Purged Chronological Evaluation
+
+Both experiments use the same models, the same features and the same forecasting configuration.
+
+**X = 7 days, Y = 7 days**
+
+| Metric | Standard Random Split | Purged Chronological Split |
+|--------|----------------------:|---------------------------:|
+| Target-window overlap | 100% | **0%** |
+| Median test WAPE — selected model | 20.3% | **35.4%** |
+| Median test WAPE — baseline | 49.7% | 35.8% |
 | Categories with positive test R² | 53 / 54 | 2 / 54 |
-| Selected model better / equal / worse than baseline | 54 / 0 / 0 | 17 / 15 / 22 |
+| Selected model better than baseline | 54 | 17 |
+| Selected model equal to baseline | 0 | 15 |
+| Selected model worse than baseline | 0 | 22 |
 
-The test rows differ between the two splits (spread over the year vs the last
-period, October–December), so this is not a perfectly isolated comparison.
+The test observations differ between the two splitting strategies.
 
-**Window X and lead time Y** (purged protocol, median test WAPE over 54
-categories, `results/xy_grid_summary.csv`): demand is predicted with a typical
-error of about 32–40% in every configuration; the selected model is worse than
-the naive baseline in 19 to 26 categories out of 54 and better in 13 to 19. WAPE
-must not be compared across different X (the denominator grows with X).
+The random split distributes observations across the year, while the chronological split evaluates performance during the final period, approximately October–December.
 
-**Answer to the project question.** Demand can be predicted at about 35% typical
-error, but with one year of data the learned models do not reliably beat
-"same as the previous period". Regular, high-volume categories (e.g. Cake Cases,
-Tealight, Furniture, Bags) are predicted well; small irregular ones (e.g.
-Jewellery, Easter, Doormats) are not.
+Consequently, the comparison reflects both temporal overlap and differences in the evaluation periods.
 
----
+### Forecast window and lead-time sensitivity
 
-## Main findings (exploratory protocol)
+The final grid analysis investigates the following configurations:
 
-> These findings come from block-shuffled and demand-stratified splits whose target windows overlap. They are optimistic and exploratory; see "Final results" above for the leak-free numbers.
+- Forecast windows $X \in \{7,14,28\}$
+- Lead times $Y \in \{1,7,14\}$
 
-**Per-category model selection was unreliable in the reference experiment.** Selecting the model with the lowest validation WAPE identified the model with the lowest test WAPE in **13 of 54 categories (24%)**. For comparison, uniform random choice among four models has a 25% selection probability. This descriptive comparison does not establish that model selection performs at chance level in general.
+Across the 54 categories, median test WAPE ranges approximately between **32% and 40%**.
 
-**A fixed Random Forest performed better than validation-based selection in that experiment.** Applying Random Forest to every category yielded mean test WAPE of **37.7%**, compared with **41.9%** for per-category selection. It also produced **10**, rather than **17**, instances where the selected model's WAPE exceeded the lowest observed test WAPE by more than 10 percentage points. These figures describe the evaluated data and splits, not a guarantee about future performance.
+Depending on the configuration, the selected model:
 
-**WAPE is sensitive to the evaluation-set denominator.** Across 30 splits, WAPE correlated **−0.587** with the evaluation set's demand denominator, whereas MAE correlated **+0.863** with it. Changes in the amount and timing of demand included in an evaluation set can therefore affect WAPE rankings. WAPE should be interpreted alongside MAE and the amount of actual demand, especially across different forecast-window lengths.
+- Outperforms the baseline in 13 to 19 categories.
+- Underperforms the baseline in 19 to 26 categories.
 
-**Demand-stratified splitting reduced measured variability, but did not eliminate leakage.** Ordering 14-day blocks by mean demand before assigning them to train, validation, and test reduced the standard deviation of WAPE from **42.8 to 8.8** for Christmas Decorations and from **53.5 to 4.6** for Jewellery – Earrings. Because the forecasting targets overlap in time, these splits are not equivalent to independent prospective evaluation.
+Detailed results are available in [`results/xy_grid_summary.csv`](results/xy_grid_summary.csv).
 
-**An extreme R² helped identify a cleaning error.** One category initially had test R² of **−2211**. Investigation found two orders of **74,215** and **80,995** units, each cancelled within 30 minutes: cancellation rows had been dropped while the original purchases remained. Matching cancellations to their originating orders changed that category's measured test WAPE from **440.5% to 15.6%**.
+Different forecast windows define different forecasting tasks. WAPE values across different window lengths must therefore be interpreted carefully.
 
-**TabFM improved accuracy in the tested comparisons at substantial computational cost.** Google's zero-shot tabular foundation model had lower error in **15 of 20 paired comparisons** across five categories, without task-specific tuning. In one local CPU benchmark on an Intel i5-1135G7, a TabFM fit-and-predict call took **536.7 s**, compared with **1.26 s** for Random Forest (about **426× slower**). On a Tesla T4 GPU, a TabFM fit-and-predict call took about **10.5 s**, roughly **51× faster than the local CPU benchmark**. Runtime depends strongly on hardware and model configuration. The regression weights require approximately **6.6 GB**, and the pretrained weights are distributed under a non-commercial licence.
+### Main conclusion
 
-**Performance remains category-dependent.** In the reference **X = 7, Y = 7** experiment, median test WAPE was **36.5%**, and test R² was positive in **20 of 54 categories**. For the remaining 34 categories, test R² was non-positive under this evaluation protocol. The dataset contains only one annual seasonal cycle, which limits the information available for learning rare seasonal events.
+Retail demand can be predicted with a typical category-level error of approximately **35% WAPE** under the reference chronological evaluation.
 
----
+With approximately one year of historical observations, machine learning models do not consistently outperform the simple historical-demand baseline.
 
-## Further analyses
+Regular, high-volume categories tend to produce more reliable forecasts.
 
-### Forecasting windows and lead times
+Examples include:
 
-The target at reference date *t* is the **total quantity sold from day t + Y through day t + Y + X − 1**. A joint analysis considered **X ∈ {7, 14, 28}** and **Y ∈ {1, 7, 14}** across five representative categories, using **10 repeated splits** per configuration and common reference dates within each category.
+- Cake Cases & Baking Accessories
+- Tealight Holders & Sets
+- Furniture
+- Bags
 
-Increasing the lead time often increased forecasting error at a fixed window length, but the pattern depended on the category and X. For example, at **X = 14**, Jewellery – Earrings validation WAPE increased from **60.89% (Y = 1)** to **130.49% (Y = 14)**, whereas Cake Cases & Baking Accessories remained comparatively stable across lead times at **X = 28** (**11.14–11.66%**).
+Smaller and irregular categories remain more challenging.
 
-Longer windows often showed lower WAPE, partly because X increases the quantity accumulated in the WAPE denominator. **Different X values define different forecasting tasks**: a lower WAPE at X = 28 is not, on its own, evidence of a better forecast than at X = 7. The operational decision should determine X and Y before comparing models for that target.
+Examples include:
 
-### Feature selection
-
-For Jewellery – Earrings and Christmas Decorations, an experiment compared **30 features** with the **top 15** and **top 10** ranked by mutual information **using training data only** in each of 10 repeated splits. The prediction target was held fixed at **X = 7, Y = 7**.
-
-With 10 features, mean validation WAPE changed from **75.23% to 73.61%** for Jewellery – Earrings and from **33.82% to 33.36%** for Christmas Decorations. However, across-split WAPE standard deviations increased from **6.60 to 11.81** and from **10.18 to 12.93**, respectively. A smaller feature set may simplify the model while maintaining comparable average accuracy, but **did not provide a consistent improvement in stability**. The 30-feature configuration remains the reference setup.
-
-### Error analysis and probabilistic forecasts
-
-Detailed error analysis of Jewellery – Earrings highlighted systematic underprediction during abrupt increases in future demand. Added short- versus long-term demand-regime features improved one test split, but **did not consistently improve performance across 30 paired splits**. An exploratory attempt to detect future demand jumps from the features available at prediction time was also unstable; the observed jump rows represented only a small number of distinct episodes because target windows overlap.
-
-Probabilistic forecasting estimates **conditional quantiles of the same future cumulative-demand target**, not quantiles of historical sales or residuals. At **X = 7, Y = 7**, the Q10 and Q90 predictions define a nominal **80% prediction interval**. For Jewellery – Earrings, raw empirical test coverage was **26.19%**; validation-based conformal adjustment increased it to **52.38%**, still below the nominal target. None of the seven high-demand test observations fell inside the calibrated intervals.
-
-Across the five categories, calibration increased empirical coverage, but results varied substantially. Some categories attained high coverage with wide intervals, while abrupt demand spikes remained poorly covered in others. **An interval is useful only when its observed coverage and width are reported together.** The conformal results are exploratory: temporal dependence, overlapping target windows, and the evaluation protocol limit the applicability of standard exchangeability-based coverage guarantees.
+- Jewellery
+- Easter products
+- Doormats
 
 ---
 
-## Reproducing
+## 🔬 Main Research Findings
+
+> [!IMPORTANT]
+> The following findings originate from exploratory experiments involving block-shuffled and demand-stratified splits with overlapping target windows. These results can be optimistic. The purged chronological results above should be used as the primary reference for prospective forecasting performance.
+
+### 1. Model selection reliability
+
+Selecting the model with the lowest validation WAPE identified the model with the lowest test WAPE in only **13 of 54 categories (24%)**.
+
+For comparison, uniform random selection among four models has a selection probability of 25%.
+
+This descriptive comparison does not establish that validation-based model selection performs at chance level in general.
+
+### 2. Fixed model vs category-specific selection
+
+A fixed Random Forest performed better than validation-based model selection in the reference exploratory experiment.
+
+| Strategy | Mean Test WAPE |
+|----------|---------------:|
+| Per-category model selection | 41.9% |
+| Fixed Random Forest | **37.7%** |
+
+The fixed Random Forest also produced 10 instances where its WAPE exceeded the lowest observed test WAPE by more than 10 percentage points, compared with 17 instances for validation-based selection.
+
+These findings describe the evaluated data and splitting configurations.
+
+### 3. WAPE sensitivity
+
+Across 30 repeated splits, the following correlations were observed.
+
+| Metric | Correlation with actual demand denominator |
+|--------|------------------------------------------:|
+| WAPE | −0.587 |
+| MAE | +0.863 |
+
+Changes in the amount and timing of demand included in an evaluation set can materially affect WAPE rankings.
+
+WAPE should therefore be interpreted alongside MAE and actual demand volume, particularly when comparing forecasting experiments.
+
+### 4. Splitting strategy and stability
+
+Demand-stratified splitting reduced measured performance variability by ordering 14-day blocks according to their mean demand before assigning them to training, validation and test partitions.
+
+| Category | Initial WAPE standard deviation | Stratified WAPE standard deviation |
+|----------|--------------------------------:|-----------------------------------:|
+| Christmas Decorations | 42.8 | 8.8 |
+| Jewellery – Earrings | 53.5 | 4.6 |
+
+However, overlapping forecasting targets remain a source of temporal leakage.
+
+Reduced variability alone does not guarantee reliable prospective evaluation.
+
+### 5. Data quality and cancellation matching
+
+An extreme test R² value of **−2211** revealed an important data-cleaning issue.
+
+Two unusually large transactions were identified:
+
+- 74,215 units.
+- 80,995 units.
+
+Both transactions had been cancelled within 30 minutes.
+
+The original preprocessing pipeline removed cancellation rows while retaining the associated purchases, artificially inflating historical demand.
+
+Matching cancellations to their originating transactions substantially improved the measured performance of the affected category.
+
+| Preprocessing strategy | Test WAPE |
+|------------------------|----------:|
+| Before cancellation matching | 440.5% |
+| After cancellation matching | **15.6%** |
+
+This experiment highlights the importance of transaction-level auditing before forecasting.
+
+---
+
+## 🤖 Foundation Model Experiment — TabFM
+
+The project includes an exploratory evaluation of a pretrained tabular foundation model for retail demand forecasting.
+
+Google's TabFM was evaluated without task-specific tuning across five representative product categories.
+
+### Predictive performance
+
+TabFM achieved lower forecasting error in **15 out of 20 paired comparisons**.
+
+### Computational performance
+
+| Model | Hardware | Fit-and-predict time |
+|-------|----------|---------------------:|
+| Random Forest | Intel i5-1135G7 CPU | 1.26 s |
+| TabFM | Intel i5-1135G7 CPU | 536.7 s |
+| TabFM | Tesla T4 GPU | 10.5 s |
+
+In the measured environment:
+
+- TabFM was approximately **426× slower** than Random Forest on the local CPU.
+- GPU execution was approximately **51× faster** than the local TabFM CPU benchmark.
+- Regression weights required approximately **6.6 GB**.
+
+Runtime depends strongly on hardware and model configuration.
+
+The pretrained weights are distributed under a non-commercial licence.
+
+These findings motivate further investigation into the accuracy, scalability and computational efficiency of foundation models for retail forecasting.
+
+---
+
+## 📅 Forecasting Windows and Lead Times
+
+A dedicated exploratory analysis investigated the joint influence of forecast windows and lead times across five representative categories.
+
+| Parameter | Evaluated values |
+|-----------|------------------|
+| Forecast window X | 7, 14, 28 days |
+| Lead time Y | 1, 7, 14 days |
+| Repeated splits | 10 per configuration |
+| Product categories | 5 |
+
+Common reference dates were used within each category.
+
+Increasing the lead time frequently increased forecasting error at a fixed window length, although the relationship depended on the category and forecast window.
+
+For example:
+
+- At X = 14, Jewellery – Earrings validation WAPE increased from **60.89%** at Y = 1 to **130.49%** at Y = 14.
+- Cake Cases & Baking Accessories remained comparatively stable across lead times at X = 28, with validation WAPE ranging from **11.14% to 11.66%**.
+
+Longer forecast windows often produced lower WAPE, partly because the cumulative demand denominator increases with the window length.
+
+A lower WAPE at X = 28 does not independently establish better forecasting performance than at X = 7.
+
+The operational decision should determine the forecasting window and lead time before model comparison.
+
+---
+
+## 🧩 Feature Selection Analysis
+
+Feature selection experiments were conducted using mutual information ranking.
+
+The analysis compared:
+
+- All 30 reference features.
+- The 15 highest-ranked features.
+- The 10 highest-ranked features.
+
+Feature ranking was performed using training data only within each of 10 repeated splits.
+
+The forecasting configuration remained fixed at X = 7 and Y = 7.
+
+### Mean validation WAPE
+
+| Category | 30 Features | 10 Features |
+|----------|------------:|------------:|
+| Jewellery – Earrings | 75.23% | 73.61% |
+| Christmas Decorations | 33.82% | 33.36% |
+
+### Validation WAPE standard deviation
+
+| Category | 30 Features | 10 Features |
+|----------|------------:|------------:|
+| Jewellery – Earrings | 6.60 | 11.81 |
+| Christmas Decorations | 10.18 | 12.93 |
+
+Reducing the number of features slightly improved average validation accuracy in these experiments.
+
+However, forecasting variability increased across repeated splits.
+
+The original 30-feature configuration remains the reference setup.
+
+---
+
+## 📉 Error Analysis
+
+Detailed error analysis of Jewellery – Earrings revealed systematic underprediction during abrupt increases in future demand.
+
+Additional features were introduced to capture differences between short-term and long-term demand regimes.
+
+Although these features improved performance on one test split, the improvement was inconsistent across 30 paired splits.
+
+An exploratory experiment also investigated whether future demand jumps could be detected using information available at prediction time.
+
+The results remained unstable because the observed jump rows represented only a small number of distinct demand episodes, with overlapping target windows increasing their apparent frequency.
+
+These observations highlight the challenges associated with:
+
+- Abrupt demand changes.
+- Irregular purchasing behaviour.
+- Limited historical information.
+- Rare events.
+- Unobserved external demand drivers.
+
+---
+
+## 📐 Probabilistic Forecasting and Uncertainty
+
+The project extends point forecasting through probabilistic demand estimation.
+
+The objective is to estimate conditional quantiles of future cumulative demand.
+
+### Quantile forecasting
+
+Three quantiles are considered:
+
+| Quantile | Interpretation |
+|----------|----------------|
+| Q10 | Lower demand estimate |
+| Q50 | Median demand estimate |
+| Q90 | Upper demand estimate |
+
+The interval between Q10 and Q90 defines a nominal **80% prediction interval**.
+
+Quantile estimation uses the pinball loss function:
+
+$$
+L_{\alpha}(y,\hat{y}) =
+\begin{cases}
+\alpha(y-\hat{y}), & y \geq \hat{y} \\
+(1-\alpha)(\hat{y}-y), & y < \hat{y}
+\end{cases}
+$$
+
+### Conformal calibration
+
+Validation-based conformal calibration was investigated to improve empirical prediction interval coverage.
+
+For Jewellery – Earrings, using X = 7 and Y = 7:
+
+| Indicator | Coverage |
+|-----------|---------:|
+| Nominal coverage | 80.00% |
+| Raw empirical coverage | 26.19% |
+| Calibrated empirical coverage | 52.38% |
+
+Calibration improved empirical coverage but remained below the nominal target.
+
+None of the seven high-demand test observations fell inside the calibrated prediction intervals.
+
+Across the five evaluated categories, calibration increased empirical coverage, although results varied substantially.
+
+Some categories achieved high coverage through relatively wide prediction intervals, while abrupt demand spikes remained difficult to capture.
+
+An effective uncertainty evaluation must consider both:
+
+- Prediction interval coverage.
+- Prediction interval width.
+
+The conformal results remain exploratory because temporal dependence, overlapping targets and the evaluation protocol limit the applicability of standard exchangeability-based coverage guarantees.
+
+---
+
+## ⚙️ Installation and Reproducibility
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/wll-hayat04/retail-demand-forecasting.git
 cd retail-demand-forecasting
+```
+
+### 2. Install dependencies
+
+```bash
 pip install -e . --no-deps
 pip install -r requirements.txt
 ```
 
-Place `Online Retail.xlsx` and `products_to_categories.json` in `data/raw/`, then:
+### 3. Prepare the dataset
+
+Place the following files in `data/raw/`:
+
+- `Online Retail.xlsx`
+- `products_to_categories.json`
+
+Generate the cleaned daily dataset:
 
 ```python
 from src.data import build_daily_dataset
 
-build_daily_dataset()  # writes data/processed/daily_category_sales_clean.csv
+build_daily_dataset()
 ```
 
-Run all registered models for one category:
+The generated dataset is saved in:
+
+```text
+data/processed/daily_category_sales_clean.csv
+```
+
+### 4. Run the forecasting pipeline
 
 ```python
 import pandas as pd
-from src import config, pipeline as pipe
 
-daily = pd.read_csv(config.DAILY_CLEAN, parse_dates=["Date"])
-daily = daily[~daily["Category"].isin(config.EXCLUDED_CATEGORIES)]
+from src import config
+from src import pipeline as pipe
 
-res = pipe.run_pipeline(daily, "Tealight Holders & Sets", X=7, Y=7, split_strategy="purged_chronological")
-res["results"]
+daily = pd.read_csv(
+    config.DAILY_CLEAN,
+    parse_dates=["Date"]
+)
+
+daily = daily[
+    ~daily["Category"].isin(config.EXCLUDED_CATEGORIES)
+]
+
+res = pipe.run_pipeline(
+    daily,
+    "Tealight Holders & Sets",
+    X=7,
+    Y=7,
+    split_strategy="purged_chronological"
+)
+
+print(res["results"])
 ```
 
-For prospective-oriented evaluation, use `split_strategy="purged_chronological"` in the pipeline call above. This strategy orders observations chronologically and purges boundary rows to prevent target-window overlap between partitions. The demand-stratified repeated evaluation below is exploratory, not a prospective performance estimate.
+The purged chronological strategy orders observations chronologically and removes boundary rows to prevent target-window overlap between partitions.
 
-Evaluate model differences over repeated splits:
+### 5. Run the main experiments
+
+```bash
+python run_split_comparison.py
+```
+
+Compare standard and purged chronological splitting strategies using the same models.
+
+```bash
+python run_purged_54.py --all
+```
+
+Evaluate the final forecasting configuration across all 54 categories.
+
+```bash
+python run_xy_grid.py
+```
+
+Investigate the forecasting configurations for:
+
+- X ∈ {7, 14, 28}
+- Y ∈ {1, 7, 14}
+
+### 6. Evaluate model differences
 
 ```python
 from src import validation as val
@@ -129,7 +649,9 @@ rep = val.repeated_evaluation(
     seeds=range(30),
     stratified=True,
 )
+
 val.summarise_repeats(rep)
+
 val.is_difference_meaningful(
     rep,
     "Random Forest",
@@ -137,79 +659,286 @@ val.is_difference_meaningful(
 )
 ```
 
-`is_difference_meaningful` compares models on the **same splits**. If the reported confidence interval for their difference includes zero, this experiment does not establish a clear difference at the specified confidence level; it does not prove that their performance is identical.
+The `is_difference_meaningful` function compares models evaluated on the same splits.
+
+If the reported confidence interval for their difference includes zero, the experiment does not establish a clear difference at the specified confidence level.
+
+This does not prove that both models have identical predictive performance.
+
+The demand-stratified repeated evaluation remains exploratory.
 
 ---
 
-## Project structure
+## 🌐 Running the Streamlit Application Locally
 
-```text
-src/                         the pipeline (importable package)
-  config.py                  paths, holidays, features, DEFAULT_SPLIT
-  data.py                    Excel -> cleaned daily sales, cancellation matching
-  features.py                targets, lags, rolling statistics, calendar, holidays
-  splits.py                  random_standard, purged_chronological, block splits, overlap measures
-  metrics.py                 MAE, RMSE, WAPE, R², bias
-  models.py                  model registry; TabFM registered on demand
-  pipeline.py                run_pipeline, feature scores, horizon search
-  validation.py              repeated evaluation, paired comparisons
-tests/                       25 automated tests
+The interactive application is maintained in the dedicated [`streamlit-v4`](https://github.com/wll-hayat04/retail-demand-forecasting/tree/streamlit-v4) branch.
 
-run_purged_54.py             final leak-free results, 54 categories
-run_split_comparison.py      standard vs purged split, same models
-run_xy_grid.py               X in {7,14,28} x Y in {1,7,14}
-scripts/audit_cancellations.py
-
-notebooks/                   the narrative notebooks
-  01_data_preparation.ipynb  cleaning and aggregation
-  02_modeling.ipynb          original exploratory study (steps 0-23)
-  03_split_strategy.ipynb    comparison of four split strategies
-  05_new_models.ipynb        LightGBM and extended model comparison
-  06_horizon_sensitivity.ipynb  X/Y grid analysis across five categories
-  07_dataset_II.ipynb        second dataset experiments
-  08_probabilistic_forecasting.ipynb  quantile forecasts and conformal calibration
-  pipeline.ipynb             reusable pipeline demonstration
-  tabfm.ipynb                TabFM zero-shot evaluation
-
-results/                     CSV results; see results/README.md (final vs legacy)
-docs/                        written analyses of the legacy protocol
-experiments/legacy/          one-off scripts from the refactoring (legacy protocol)
-```
-
-The model registry in `src/models.py` allows a new model to be added using one function and a decorator.
-
-For the written analyses of the legacy protocol, see [`docs/RESULTS_REVISED.md`](docs/RESULTS_REVISED.md) and [`docs/RESULTS_54_AND_TABFM.md`](docs/RESULTS_54_AND_TABFM.md).
-
----
-
-## Methodological notes and limitations
-
-**Splitting and leakage.** Random, chronological, time-series, block-shuffled, and demand-stratified splitting strategies were explored. Block-shuffled splits can retain overlapping future-demand target windows across partitions. Demand-stratified splitting additionally uses observed target demand to construct the partitions, so it is not a prospective validation protocol. The pipeline now also supports a purged chronological split (`split_strategy="purged_chronological"`), which removes boundary observations until target labels in an earlier partition would be fully observable before the following partition begins. `split_overlap_report` checks target-window overlap between partitions. Historical results obtained with block-shuffled and demand-stratified splits remain exploratory; the leak-free results over 54 categories are in `results/purged_chronological_54_models.csv`.
-
-**Metrics and horizons.** WAPE normalizes absolute error by actual demand and is useful for comparing categories under an appropriate shared evaluation protocol. Its denominator changes with the evaluation sample and with X. Compare models using paired splits and the same (X, Y) target; report MAE, WAPE, and demand scale together.
-
-**Limited history and rare events.** Approximately one year of data contains only one Christmas season and few distinct abrupt-demand episodes. Neither added model complexity nor a split strategy can recover predictive information that is absent from the historical and calendar features. External information available at prediction time, such as planned promotions, prices, and stock availability, could be investigated in future work.
-
-**Scope of the conclusions.** The detailed X/Y, feature-selection, error, and probabilistic experiments concern selected categories and use exploratory validation protocols. Their conclusions should not be generalized automatically to all 54 categories or to future independent time periods.
-
-## Which split to trust
-
-`config.DEFAULT_SPLIT` sets the split used by `run_pipeline` (default:
-`random_standard`, the standard random split requested by the supervisor).
-Consecutive targets share X-1 days, so this split leaks: about 100% of test
-rows have a training row whose target window overlaps theirs (X = 7), and its
-scores are optimistic. Every result row therefore carries `split_label` and
-`test_overlap_with_train_pct`.
-
-`split_strategy="purged_chronological"` trains on the past, tests on the
-future and purges overlapping rows (0% overlap). Use it as the control:
+To run it locally, clone the application branch into a separate directory.
 
 ```bash
-python run_split_comparison.py   # same models, only the split changes
-python run_purged_54.py --all    # final leak-free results, 54 categories
-python run_xy_grid.py            # answer for X in {7,14,28}, Y in {1,7,14}
+git clone --branch streamlit-v4 https://github.com/wll-hayat04/retail-demand-forecasting.git retail-demand-app
+
+cd retail-demand-app
+
+pip install -r requirements.txt
+
+streamlit run app.py
 ```
+
+Alternatively, access the deployed version directly.
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://retail-demand-forecasting-huqqkuhmunykt78wquzyrr.streamlit.app/)
 
 ---
 
-*Internship project, Miningful — Hayat Waldi, EMI (Université Mohammed V de Rabat), June–August 2026. Supervisor: Nevio Dubbini.*
+## 📁 Project Structure
+
+The main research branch is organized as follows:
+
+```text
+retail-demand-forecasting/
+│
+├── src/
+│   ├── config.py
+│   ├── data.py
+│   ├── features.py
+│   ├── splits.py
+│   ├── metrics.py
+│   ├── models.py
+│   ├── pipeline.py
+│   └── validation.py
+│
+├── data/
+│   ├── raw/
+│   └── processed/
+│
+├── notebooks/
+│   ├── 01_data_preparation.ipynb
+│   ├── 02_modeling.ipynb
+│   ├── 03_split_strategy.ipynb
+│   ├── 05_new_models.ipynb
+│   ├── 06_horizon_sensitivity.ipynb
+│   ├── 07_dataset_II.ipynb
+│   ├── 08_probabilistic_forecasting.ipynb
+│   ├── pipeline.ipynb
+│   └── tabfm.ipynb
+│
+├── scripts/
+│   └── audit_cancellations.py
+│
+├── experiments/
+│   └── legacy/
+│
+├── results/
+│   └── README.md
+│
+├── docs/
+├── tests/
+│
+├── run_purged_54.py
+├── run_split_comparison.py
+├── run_xy_grid.py
+├── requirements.txt
+└── README.md
+```
+
+### Source modules
+
+| Module | Description |
+|--------|-------------|
+| `config.py` | Paths, holidays, features and default configuration |
+| `data.py` | Data cleaning, cancellation matching and daily aggregation |
+| `features.py` | Target construction, lags, rolling statistics and calendar features |
+| `splits.py` | Data splitting strategies and overlap measurement |
+| `metrics.py` | MAE, RMSE, WAPE, R² and forecast bias |
+| `models.py` | Model registry and optional TabFM integration |
+| `pipeline.py` | Forecasting pipeline, feature scores and horizon search |
+| `validation.py` | Repeated evaluation and paired model comparisons |
+
+The model registry in `src/models.py` allows new forecasting models to be added using a function and a decorator.
+
+The project also includes 25 automated tests.
+
+---
+
+## 📚 Experimental Notebooks
+
+| Notebook | Description |
+|----------|-------------|
+| `01_data_preparation.ipynb` | Data cleaning and daily sales aggregation |
+| `02_modeling.ipynb` | Original exploratory modelling study |
+| `03_split_strategy.ipynb` | Comparison of four splitting strategies |
+| `05_new_models.ipynb` | LightGBM and extended model comparison |
+| `06_horizon_sensitivity.ipynb` | Forecast window and lead-time sensitivity |
+| `07_dataset_II.ipynb` | Secondary dataset experiments |
+| `08_probabilistic_forecasting.ipynb` | Quantile forecasting and conformal calibration |
+| `pipeline.ipynb` | Reusable forecasting pipeline demonstration |
+| `tabfm.ipynb` | Zero-shot tabular foundation model evaluation |
+
+---
+
+## 📂 Results and Documentation
+
+Detailed experimental results and methodological analyses are available in:
+
+- [Final forecasting results — 54 categories](results/purged_chronological_54_models.csv)
+- [Forecast window and lead-time analysis](results/xy_grid_summary.csv)
+- [Results documentation](results/README.md)
+- [Revised experimental analysis](docs/RESULTS_REVISED.md)
+- [54-category and TabFM analysis](docs/RESULTS_54_AND_TABFM.md)
+
+The `results/` directory distinguishes final chronological evaluation results from legacy exploratory experiments.
+
+---
+
+## ⚠️ Methodological Notes and Limitations
+
+### Temporal leakage
+
+Several data splitting strategies were investigated:
+
+- Standard random splitting.
+- Chronological splitting.
+- Time-series splitting.
+- Block-shuffled splitting.
+- Demand-stratified splitting.
+- Purged chronological splitting.
+
+Consecutive forecasting targets share X − 1 days.
+
+For X = 7, two consecutive observations share six future demand days.
+
+Random splitting can therefore place highly overlapping forecasting targets in different partitions, resulting in optimistic performance estimates.
+
+Block-shuffled splits can also retain overlapping target windows across partitions.
+
+Demand-stratified splitting additionally uses observed target demand to construct the partitions, which limits its suitability for prospective validation.
+
+The purged chronological strategy removes boundary observations until labels in an earlier partition are fully observable before the following partition begins.
+
+The `split_overlap_report` function checks target-window overlap between partitions.
+
+### Recommended evaluation strategy
+
+The default configuration in `config.DEFAULT_SPLIT` is `random_standard`, corresponding to the original standard random split requested by the supervisor.
+
+For prospective forecasting evaluation, explicitly use:
+
+```python
+split_strategy="purged_chronological"
+```
+
+Every result row includes:
+
+- `split_label`
+- `test_overlap_with_train_pct`
+
+These indicators help identify the evaluation protocol and quantify temporal overlap.
+
+For the final chronological results, refer to:
+
+[`results/purged_chronological_54_models.csv`](results/purged_chronological_54_models.csv)
+
+### Metrics and forecasting horizons
+
+WAPE normalizes absolute forecasting error by actual demand.
+
+Its denominator changes with the evaluation sample and forecasting window.
+
+Model comparisons should therefore use:
+
+- Identical forecasting targets.
+- Identical forecast windows and lead times.
+- Identical evaluation observations.
+- Paired experimental splits.
+
+MAE, WAPE and actual demand scale should be reported together.
+
+### Limited historical data
+
+Approximately one year of historical observations contains only one annual seasonal cycle and a limited number of distinct abrupt-demand episodes.
+
+This restricts the ability of forecasting models to learn rare seasonal events.
+
+Additional information available at prediction time could improve future investigations, including:
+
+- Planned promotions.
+- Product prices.
+- Stock availability.
+- Marketing campaigns.
+- External demand indicators.
+
+### Scope of conclusions
+
+The detailed feature-selection, horizon-sensitivity, error-analysis and probabilistic forecasting experiments concern selected product categories.
+
+Their conclusions should be interpreted within their experimental settings and should not automatically be generalized to all categories or independent future periods.
+
+---
+
+## 🔮 Future Research Directions
+
+Potential extensions of the project include:
+
+- Multi-dataset retail forecasting benchmarks.
+- Automated preprocessing of heterogeneous retail datasets.
+- Zero-shot time-series forecasting.
+- Evaluation of Chronos, TimesFM and Moirai.
+- General-purpose LLMs for numerical forecasting.
+- Zero-shot and few-shot prompting strategies.
+- Cross-dataset transfer learning.
+- Cold-start forecasting for new products.
+- Intermittent demand forecasting.
+- Rolling-origin evaluation.
+- Hierarchical forecasting.
+- Explainable forecasting using SHAP.
+- Improved probabilistic forecasting and uncertainty calibration.
+- Forecast-driven inventory optimization.
+- Safety stock and replenishment recommendations.
+- Computational efficiency and inference cost analysis.
+
+These extensions aim to investigate the relationship between forecasting accuracy, data availability, computational efficiency and operational decision-making.
+
+They represent planned research directions.
+
+---
+
+## 🛠️ Technologies
+
+| Area | Technologies |
+|------|--------------|
+| Programming | Python |
+| Data manipulation | Pandas, NumPy |
+| Machine learning | Scikit-learn, XGBoost, LightGBM |
+| Foundation models | TabFM |
+| Visualization | Matplotlib, Plotly |
+| Interactive application | Streamlit |
+| Experimentation | Jupyter Notebook |
+| Version control | Git, GitHub |
+| Deployment | Streamlit Community Cloud |
+
+---
+
+## 👩‍💻 Author
+
+**Hayat Waldi**
+
+Engineering Student — Mathematical Modelling and Scientific Computing (MIS)
+
+École Mohammadia d'Ingénieurs (EMI)  
+Mohammed V University, Rabat, Morocco
+
+- GitHub — [wll-hayat04](https://github.com/wll-hayat04)
+- Live Application — [Demand Intelligence](https://retail-demand-forecasting-huqqkuhmunykt78wquzyrr.streamlit.app/)
+
+---
+
+## Acknowledgements
+
+This project was developed during a Data Mining internship at **Miningful Analytics**, Pisa, Italy, from June to August 2026.
+
+**Internship Supervisor:** Nevio Dubbini
+
+---
+
+*Retail Demand Forecasting — Machine Learning, Time-Series Analysis and Uncertainty Quantification for Retail Decision Support.*
